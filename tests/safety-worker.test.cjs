@@ -60,6 +60,7 @@ function fixture(options = {}) {
     parent, location: { href: "chrome-extension://test/src/safety-worker.html" },
     URL, Blob, Uint8Array, Float32Array, AbortController, setTimeout, clearTimeout, crypto: webcrypto,
     DCFImageAllowlist: { async has(digest) { return options.allowed?.has(digest) || false; } },
+    DCFNSFW: { classify: async () => ["Neutral","Drawing","Porn","Hentai","Sexy"].map((className,i) => ({className, probability: Number(i === 0)})) },
     ort,
     DCFSafetyPolicy: { ...policy, classifyEmbedding(data) {
       state.classifications++;
@@ -283,4 +284,40 @@ test("allowlist cannot bypass unsupported animated image checks", async () => {
   assert.equal(result.result.status, "unsupported");
   assert.equal(worker.state.modelLoads, 0);
   assert.equal(result.result.contentDigest, undefined);
+});
+
+function scores(porn, hentai, sexy) {
+  return ["Porn", "Hentai", "Sexy", "Drawing", "Neutral"].map((className, i) =>
+    ({ className, probability: [porn, hentai, sexy, 0, 1 - porn - hentai - sexy][i] }));
+}
+
+test("sexual toggle skips NSFWJS and CLIP always excludes sexual prompts", async () => {
+  const {context} = fixture();
+  let calls = 0;
+  context.DCFNSFW.classify = async () => { calls++; return scores(.4,.2,0); };
+  context.DCFSafetyPolicy.classifyEmbedding = (_,__,options) => {
+    assert.equal(options.sexual,false);
+    return {status:"safe",score:0};
+  };
+  assert.equal((await context.classifySafetyBytes(png,{sexual:false})).status,"safe");
+  assert.equal(calls,0);
+  assert.equal((await context.classifySafetyBytes(png,{sexual:true})).status,"blocked");
+  assert.equal(calls,1);
+  assert.equal((await context.classifySafetyBytes(png,{sexual:true,sensitivity:"balanced"})).status,"safe");
+});
+
+test("NSFWJS failure does not mark scan complete or cache a pass", async () => {
+  const {context,direct} = fixture();
+  context.DCFNSFW.classify = async () => [];
+  await assert.rejects(direct(), /NSFWJS/);
+  context.DCFNSFW.classify = async () => scores(0,0,.96);
+  assert.equal((await direct()).status,"blocked");
+});
+
+test("NSFWJS catches a later tile even after neutral whole image", async () => {
+  const {context,direct} = fixture();
+  let calls=0;
+  context.DCFNSFW.classify = async () => ++calls === 1 ? scores(0,0,0) : scores(0,.9,0);
+  assert.equal((await direct()).status,"blocked");
+  assert.equal(calls,2);
 });

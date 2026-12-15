@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "path": "vendor/nsfwjs/NOTICES.txt",
+      "bytes": 28874,
+      "sha256": "493497eb8e63b8ac4e0cf7a90c360427b538a5133c2dc4a38d7c2e9b071e3c46"
+    },
+    {
+      "path": "vendor/nsfwjs/mobile.js",
+      "bytes": 4829410,
+      "sha256": "585ff9d1e02101d91b48166241a567e826d3083b5eb50ac40699a3c7b0cd5e5a"
+    }
+  ]
+}

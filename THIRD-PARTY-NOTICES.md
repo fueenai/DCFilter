@@ -77,3 +77,12 @@ are the snapshot dates recorded in the source; these tables do not update online
   thresholds. Country estimates use dominant `/8` countries with selected `/16`
   exceptions. The source dataset and the derived summaries can be incomplete or
   outdated. These labels are estimates, not proof of a user's location or identity.
+
+## NSFWJS
+
+Version 0.8.0 uses [NSFWJS 4.4.0](https://github.com/infinitered/nsfwjs) (MIT)
+with its bundled MobileNetV2 weights and TensorFlow.js 4.22.0 (Apache-2.0).
+The minified browser bundle uses the CPU backend. See vendor/nsfwjs/NOTICES.txt
+for bundled licenses and vendor/nsfwjs/integrity.json for SHA-256 hashes.
+CLIP still ships all 41 vectors for compatibility but excludes the eight sexual
+prompts at inference. Only NSFWJS performs the optional sexual-content check.

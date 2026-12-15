@@ -137,12 +137,17 @@ async function classifySafetyBytes(bytes, options = {}) {
     const regions = safetyImageRegions(bitmap.width, bitmap.height);
     let finalResult = { status: "safe", score: 0, reason: "로컬 AI 검사 통과" };
     for (const region of regions) {
-      const input = safetyImageTensor(bitmap, region);
+      const image = safetyRegionImage(bitmap, region);
+      const input = safetyImageTensor(image.data);
       let output;
       try {
         output = await model.session.run({ pixel_values: input });
-        const result = DCFSafetyPolicy.classifyEmbedding(output.image_embeds.data, model.prompts, options);
+        const result = DCFSafetyPolicy.classifyEmbedding(output.image_embeds.data, model.prompts, { ...options, sexual: false });
         if (result.status === "blocked") return rememberSafetyVerdict(cacheKey, { ...result, contentDigest });
+        if (options.sexual !== false) {
+          const verdict = sexualVerdict(await DCFNSFW.classify(image), options.sensitivity);
+          if (verdict) return rememberSafetyVerdict(cacheKey, { ...verdict, contentDigest });
+        }
         if ((result.status === "uncertain" && finalResult.status === "safe") ||
             (result.status === finalResult.status && result.score > finalResult.score)) finalResult = result;
       } finally {
@@ -176,7 +181,23 @@ function safetyImageRegions(width, height) {
   return regions;
 }
 
-function safetyImageTensor(bitmap, region) {
+function sexualVerdict(predictions, sensitivity) {
+  const scores = new Map(predictions.map(item => [item.className, item.probability]));
+  const values = ["Porn", "Hentai", "Sexy", "Neutral", "Drawing"].map(name => scores.get(name));
+  if (values.some(p => !Number.isFinite(p) || p < 0 || p > 1) ||
+      Math.abs(values.reduce((a, b) => a + b, 0) - 1) > 0.01) {
+    throw new Error("NSFWJS 검사 결과를 확인할 수 없습니다.");
+  }
+  const [porn, hentai, sexy] = values;
+  const strict = sensitivity !== "balanced";
+  // Sexy alone is weaker evidence than explicit photographs or illustrations.
+  if (porn + hentai >= (strict ? 0.55 : 0.75) || sexy >= (strict ? 0.85 : 0.95)) {
+    return { status: "blocked", score: Math.max(porn + hentai, sexy), reason: "성적 이미지 의심 · NSFWJS" };
+  }
+  return null;
+}
+
+function safetyRegionImage(bitmap, region) {
   const size = 224;
   const canvas = new OffscreenCanvas(size, size);
   const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -188,7 +209,11 @@ function safetyImageTensor(bitmap, region) {
   const scale = Math.min(size / region.width, size / region.height);
   const width = region.width * scale, height = region.height * scale;
   context.drawImage(bitmap, region.x, region.y, region.width, region.height, (size - width) / 2, (size - height) / 2, width, height);
-  const pixels = context.getImageData(0, 0, size, size).data;
+  return context.getImageData(0, 0, size, size);
+}
+
+function safetyImageTensor(pixels) {
+  const size = 224;
   const input = new Float32Array(3 * size * size);
   const mean = [0.48145466, 0.4578275, 0.40821073];
   const std = [0.26862954, 0.26130258, 0.27577711];

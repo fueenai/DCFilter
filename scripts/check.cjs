@@ -9,6 +9,7 @@ if (manifest.background?.service_worker && !fs.existsSync(manifest.background.se
 const refs = [...manifest.content_scripts.flatMap(s => [...(s.js || []), ...(s.css || [])]), ...Object.values(manifest.icons), manifest.action.default_popup, ...manifest.declarative_net_request.rule_resources.map(r => r.path), ...manifest.web_accessible_resources.flatMap(r => r.resources)];
 for (const ref of refs) if (!fs.existsSync(ref)) throw new Error('Missing manifest file: '+ref);
 const assets = JSON.parse(fs.readFileSync('models/clip-vit-base-patch32/asset-integrity.json', 'utf8'));
+assets.files.push(...JSON.parse(fs.readFileSync('vendor/nsfwjs/integrity.json','utf8')).files);
 for (const item of assets.files) {
   const fullPath = path.resolve(item.path);
   if (!fullPath.startsWith(root + path.sep)) throw new Error('Asset outside extension: ' + item.path);

@@ -11,6 +11,7 @@ try {
     $files += @('src/background.js','src/image-allowlist.js','src/release-updates.js','popup/updates.js','popup/gallery-profiles.js','popup/image-allowlist-ui.js')
     if (Test-Path -LiteralPath 'LICENSE' -PathType Leaf) { $files += 'LICENSE' }
     $assets = Get-Content -LiteralPath 'models/clip-vit-base-patch32/asset-integrity.json' -Raw | ConvertFrom-Json
+    $files += @('vendor/nsfwjs/integrity.json','vendor/nsfwjs/mobile.js','vendor/nsfwjs/NOTICES.txt')
     $files += @($assets.files | ForEach-Object { $_.path })
     foreach ($name in $files) {
         $resolved = [IO.Path]::GetFullPath((Join-Path $projectRoot $name))
