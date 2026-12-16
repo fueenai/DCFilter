@@ -3,16 +3,16 @@
 
   // This runs at document_start. safety.css covers unknown media before any
   // asynchronous settings read or model request has had a chance to finish.
-  const MEDIA_SELECTOR = [
+  const MEDIA_SELECTOR = ":is(" + [
     ".write_div :is(img, video, iframe, object, embed, svg)",
     ".writing_view_box :is(img, video, iframe, object, embed, svg)",
     ".view_content :is(img, video, iframe, object, embed, svg)",
     ".appending_cap_box :is(img, video)",
-    ".comment_dccon img", ".comment_wrap .usertxt img",
+    ".comment_wrap .usertxt img",
     ".comment_wrap .comment_txt :is(img, video, iframe)",
     ".gall_list .gall_tit img", ".gall_list .thumb img",
     ".dcf-image-preview img"
-  ].join(",");
+  ].join(",") + '):not(.comment_dccon img, img.comment_dccon, .comment_wrap img.written_dccon, .comment_wrap img[src*="/dccon.php?" i])';
   const REQUEST = "dcf:safety:request";
   const RESPONSE = "dcf:safety:response";
   const records = new Map();
@@ -48,7 +48,8 @@
           continue;
         }
         relevant = true;
-        if (records.has(target)) reset(records.get(target));
+        if (target.tagName === "IMG" && !records.has(target)) discover(target);
+        else if (records.has(target) && target.matches(MEDIA_SELECTOR)) reset(records.get(target));
         if (target.tagName === "SOURCE") {
           const media = target.closest("video") || target.closest("picture")?.querySelector("img");
           if (records.has(media)) reset(records.get(media));
@@ -284,6 +285,7 @@
   function settle(record, result) {
     const status = result && ["safe", "blocked", "uncertain", "allowed", "error", "unsupported"].includes(result.status) &&
       (result.status !== "allowed" || allowlist.validDigest(result.contentDigest)) ? result.status : "error";
+    record.showOnFailure = result?.status === "error" && !record.settingsError && record.media.tagName === "IMG";
     record.status = status;
     record.analysisComplete = ["safe", "blocked", "uncertain"].includes(status) && result?.analysisComplete === true;
     record.contentDigest = ["safe", "blocked", "uncertain", "allowed"].includes(status) && allowlist.validDigest(result?.contentDigest) ? result.contentDigest : null;
@@ -297,13 +299,13 @@
     const shown = record.revealed || automaticallyShown(record) && !record.userHidden;
     record.media.dataset.dcfSafetyState = shown ? "visible" : "covered";
     if (!shown && record.media.tagName === "VIDEO") record.media.pause();
-    if (shown && !record.revealed && !record.remembered) removeOverlay(record);
+    if (shown && !record.revealed && !record.remembered && (record.status !== "error" || record.media.closest(".dcf-image-preview"))) removeOverlay(record);
     else updateOverlay(record);
     scheduleLayout();
   }
 
   function automaticallyShown(record) {
-    return record.remembered || record.status === "safe" ||
+    return record.remembered || (record.status === "error" && record.showOnFailure) || record.status === "safe" ||
       record.media.tagName === "IMG" && record.status === "uncertain" &&
       record.analysisComplete && !settings.imageSafetyHideUncertain;
   }
@@ -351,6 +353,7 @@
         const retry = document.createElement("button");
         retry.type = "button";
         retry.textContent = "다시 검사";
+        retry.title = record.reason;
         retry.addEventListener("click", (event) => {
           event.preventDefault(); event.stopPropagation();
           if (record.settingsError) reloadSettings();

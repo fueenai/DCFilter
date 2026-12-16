@@ -29,7 +29,7 @@ window.addEventListener("message", (event) => {
   const queuedAt = Date.now();
   safetyQueue = safetyQueue.catch(() => {}).then(async () => {
     try {
-      if (Date.now() - queuedAt > 100000) throw new Error("검사 대기 시간이 길어 계속 가립니다.");
+      if (Date.now() - queuedAt > 100000) throw new Error("검사 대기 시간이 길어졌습니다.");
       const result = await classifySafetyImage(message.url, message.referrer, message);
       respondSafety(message.requestId, result);
     } catch (error) {
@@ -46,9 +46,9 @@ function respondSafety(requestId, result, ok = true) {
 }
 
 function safetyErrorMessage(error) {
-  if (error?.name === "AbortError") return "이미지 검사 시간이 초과되어 계속 가립니다.";
+  if (error?.name === "AbortError") return "이미지 검사 시간이 초과되었습니다.";
   if (error?.message && !/onnx|wasm|backend|fetch|session/i.test(error.message)) return error.message.slice(0, 180);
-  return "로컬 AI 또는 이미지를 불러오지 못해 계속 가립니다.";
+  return "로컬 AI 또는 이미지를 불러오지 못했습니다.";
 }
 
 function loadSafetyModel() {
@@ -85,7 +85,7 @@ async function fetchSafetyImage(rawUrl, rawReferrer) {
     // permission or verdict; URL-only decisions would expose a replacement.
     const response = await fetch(url.href, { credentials: "omit", cache: "no-store", redirect: "error",
       referrer: referrer.href, referrerPolicy: "unsafe-url", signal: controller.signal });
-    if (!response.ok) throw new Error(`이미지를 불러오지 못해 계속 가립니다. (HTTP ${response.status})`);
+    if (!response.ok) throw new Error(`이미지를 불러오지 못했습니다. (HTTP ${response.status})`);
     DCFSafetyPolicy.validateImageUrl(response.url || url.href);
     if (Number(response.headers.get("content-length")) > DCFSafetyPolicy.MAX_IMAGE_BYTES) throw unsupportedSafety("12MB가 넘는 이미지는 자동 검사하지 않습니다.");
     if (!response.body) throw new Error("이미지 데이터가 없습니다.");

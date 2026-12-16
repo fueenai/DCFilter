@@ -6,13 +6,12 @@ html:is(:not(.dcf-safety-ready), .dcf-safety-on) :is(
   .writing_view_box :is(img, video, iframe, object, embed, svg),
   .view_content :is(img, video, iframe, object, embed, svg),
   .appending_cap_box :is(img, video),
-  .comment_dccon img,
   .comment_wrap .usertxt img,
   .comment_wrap .comment_txt :is(img, video, iframe),
   .gall_list .gall_tit img,
   .gall_list .thumb img,
   .dcf-image-preview img
-):not([data-dcf-safety-state="visible"]) {
+):not(.comment_dccon img, img.comment_dccon, .comment_wrap img.written_dccon, .comment_wrap img[src*="/dccon.php?" i]):not([data-dcf-safety-state="visible"]) {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;

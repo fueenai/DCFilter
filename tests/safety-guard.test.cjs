@@ -131,10 +131,11 @@ test("same URL reloaded bytes must be verified again before a remembered image i
 test("transient failure offers an explicit fresh retry while unsupported media has no retry", async (t) => {
   const page = fixture(); t.after(() => page.close()); await tick();
   page.respond({ status: "error", reason: "일시적 다운로드 실패" }); await tick();
-  assert.ok(page.labels().includes("검사 실패 · 가림"));
-  assert.equal(page.media.dataset.dcfSafetyState, "covered");
+  assert.equal(page.media.dataset.dcfSafetyState, "visible");
+  assert.ok(page.button("다시 가리기"));
   page.button("다시 검사").click(); await tick();
   assert.equal(page.requests.length, 2);
+  assert.equal(page.media.dataset.dcfSafetyState, "covered");
   assert.equal(page.button("다시 검사"), undefined, "cannot enqueue repeated retries while pending");
   page.respond({ status: "safe", contentDigest: digest, analysisComplete: true }); await tick();
   assert.equal(page.media.dataset.dcfSafetyState, "visible");

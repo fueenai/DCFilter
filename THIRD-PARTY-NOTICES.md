@@ -27,12 +27,12 @@ is `models/clip-vit-base-patch32/asset-integrity.json`.
 This is an experimental zero-shot similarity filter, not a trained or validated
 gore/sexual-content classifier. Its scores are relative similarities, not calibrated
 probabilities. It can miss disturbing or explicit imagery and can hide ordinary
-images. Unsupported formats, animation, incomplete or failed inspections, and
+images. Unsupported formats, animation, pending inspections or settings read failures, and
 images beyond the size limits remain covered, as do classifications flagged as
 harmful. Since version 0.6.2, a still image whose inspection completed but whose
 classification is ambiguous is displayed by default. Enabling the setting to hide
 ambiguous images restores coverage for those completed, uncertain classifications.
-That setting does not reveal unsupported media or failed inspections. Displaying
+That setting does not reveal unsupported media or pending inspections. Since 0.8.1, comment stickers are excluded and image inspection errors display the original without a safety verdict. Displaying
 an uncertain classification is not a safe-content verdict. The full image and overlapping
 square crops of long images are inspected, but small details may still be missed.
 CLIP uses 224px inputs; canvas resampling is used in the browser. This filter is a
